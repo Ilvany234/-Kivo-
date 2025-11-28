@@ -1,13 +1,14 @@
 package cl.duoc.kivo.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import cl.duoc.kivo.data.local.DataStoreManager
 import cl.duoc.kivo.repository.LeccionRepository
-import cl.duoc.kivo.ui.lecciones.LeccionViewModel
 import cl.duoc.kivo.ui.theme.*
+import cl.duoc.kivo.viewModel.*
 
 object Routes {
     const val LOGIN = "login"
@@ -20,17 +21,40 @@ object Routes {
 
 @Composable
 fun NavGraph(navController: NavHostController, startDestination: String) {
-    NavHost(navController, startDestination) {
-        composable(Routes.LOGIN) { LoginScreen(navController) }
-        composable(Routes.REGISTER) { RegisterScreen(navController) }
-        composable(Routes.PERFIL) { PerfilScreen(navController) }
-        composable(Routes.RESENA) { ResenasScreen() }
-        composable(Routes.FAVORITOS) { FavoritosScreen() }
-        composable(Routes.LECCIONES) { LeccionScreen(
-            LeccionViewModel(
-                LeccionRepository(),
-                DataStoreManager(navController.context)
+    NavHost(navController = navController, startDestination = startDestination) {
+
+        composable(Routes.LOGIN) {
+            val loginVM: LoginViewModel = viewModel()
+            LoginScreen(navController, loginVM)
+        }
+
+        composable(Routes.REGISTER) {
+            val registerVM: RegisterViewModel = viewModel()
+            RegisterScreen(navController, registerVM)
+        }
+
+        composable(Routes.PERFIL) {
+            val perfilVM: PerfilViewModel = viewModel()
+            PerfilScreen(navController, perfilVM)
+        }
+
+        composable(Routes.RESENA) {
+            val resenaVM: ResenaViewModel = viewModel()
+            ResenasScreen(navController, resenaVM)
+        }
+
+        composable(Routes.FAVORITOS) {
+            val favoritosVM: FavoritoViewModel = viewModel()
+            FavoritosScreen(navController, favoritosVM)
+        }
+
+        composable(Routes.LECCIONES) {
+            LeccionScreen(
+                LeccionViewModel(
+                    LeccionRepository(),
+                    DataStoreManager(navController.context)
+                )
             )
-        ) }
+        }
     }
 }

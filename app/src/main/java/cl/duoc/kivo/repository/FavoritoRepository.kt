@@ -1,24 +1,24 @@
 package cl.duoc.kivo.repository
 
-import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
-import retrofit2.http.GET
-import retrofit2.http.Path
+import kotlinx.coroutines.delay
 
-interface FavoritesApi {
-    @GET("users/{id}/favorites")
-    suspend fun getFavoritos(@Path("id") userId: Int): List<Int>
-}
-
+/**
+ * Repositorio simulado de Favoritos.
+ * - Devuelve IDs de favoritos del usuario.
+ * - Simula tiempo de respuesta de API con delay.
+ */
 class FavoritoRepository {
 
-    private val api: FavoritesApi = Retrofit.Builder()
-        .baseUrl("https://tuapi.com/")
-        .addConverterFactory(GsonConverterFactory.create())
-        .build()
-        .create(FavoritesApi::class.java)
+    // Lista interna de favoritos de prueba
+    private val favoritosSimulados = listOf(1, 2, 3)
 
+    /**
+     * Obtiene los favoritos del usuario
+     * @param userId ID del usuario (simulado)
+     * @return lista de IDs de favoritos
+     */
     suspend fun getFavoritos(userId: Int): List<Int> {
-        return api.getFavoritos(userId)
+        delay(500) // simula tiempo de llamada a API
+        return favoritosSimulados
     }
 }

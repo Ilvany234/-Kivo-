@@ -8,7 +8,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import cl.duoc.kivo.ui.lecciones.LeccionViewModel
+import coil.compose.rememberAsyncImagePainter
+import cl.duoc.kivo.viewModel.LeccionViewModel
 
 @Composable
 fun LeccionScreen(viewModel: LeccionViewModel) {
@@ -23,19 +24,21 @@ fun LeccionScreen(viewModel: LeccionViewModel) {
         if (loading) Text("Cargando lecciones...")
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
-        LazyColumn {
+        LazyColumn(modifier = Modifier.fillMaxSize()) {
             items(lecciones) { leccion ->
-                Text(leccion.titulo, style = MaterialTheme.typography.titleMedium)
-                Text(leccion.descripcion)
-                Image(
-                    painter = rememberAsyncImagePainter(leccion.imagenUrl),
-                    contentDescription = leccion.titulo,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(150.dp)
-                        .padding(vertical = 8.dp)
-                )
-                Divider()
+                Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                    Text(leccion.titulo, style = MaterialTheme.typography.titleMedium)
+                    Text(leccion.descripcion)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Image(
+                        painter = rememberAsyncImagePainter(leccion.imagenRes),
+                        contentDescription = leccion.titulo,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(150.dp)
+                    )
+                    Divider(modifier = Modifier.padding(vertical = 8.dp))
+                }
             }
         }
     }

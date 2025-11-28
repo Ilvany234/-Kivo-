@@ -2,19 +2,18 @@ package cl.duoc.kivo.viewModel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import cl.duoc.kivo.data.local.DataStoreManager
-import cl.duoc.kivo.repository.ReviewRepository
+import cl.duoc.kivo.model.ResenaModel
+import cl.duoc.kivo.repository.ResenaRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
-/**
- * Envía reseñas y obtiene userId desde DataStore
- */
 class ResenaViewModel(
-    private val reviewRepository: ReviewRepository,
-    private val dataStoreManager: DataStoreManager
+    private val repo: ResenaRepository = ResenaRepository()
 ) : ViewModel() {
+
+    private val _resenas = MutableStateFlow<List<ResenaModel>>(emptyList())
+    val resenas: StateFlow<List<ResenaModel>> = _resenas
 
     private val _loading = MutableStateFlow(false)
     val loading: StateFlow<Boolean> = _loading
@@ -22,20 +21,23 @@ class ResenaViewModel(
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage
 
-    fun enviarResena(calificacion: Float, texto: String) {
+    init {
+        cargarResenas()
+    }
+
+    // Cargar reseñas existentes
+    fun cargarResenas() {
+        _resenas.value = repo.getResenas()
+    }
+
+    // Enviar nueva reseña
+    fun enviarResena(calificacion: Float, texto: String, userId: Int = 1) {
         viewModelScope.launch {
-            _loading.value = true
             try {
-                val session = dataStoreManager.sessionFlow
-                session.collect { s ->
-                    if (s.isLogged) {
-                        reviewRepository.enviarResena(
-                            userId = s.userId,
-                            calificacion = calificacion,
-                            texto = texto
-                        )
-                    }
-                }
+                _loading.value = true
+                repo.enviarResena(userId, calificacion, texto)
+                _resenas.value = repo.getResenas() // actualizar lista
+                _errorMessage.value = null
             } catch (e: Exception) {
                 _errorMessage.value = e.message
             } finally {

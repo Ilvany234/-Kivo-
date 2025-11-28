@@ -5,15 +5,29 @@ import kotlinx.coroutines.delay
 
 class AuthRepository {
 
+    // Simula login exitoso con email test
     suspend fun login(email: String, password: String): SessionModel? {
-        delay(1000)
+        delay(1000) // simula tiempo de API
         return if (email == "test@kivo.com" && password == "1234") {
-            SessionModel("mock_token_123", 1, email, "Juan Pérez", true)
+            SessionModel(
+                token = "mock_token_123",
+                userId = 1,
+                email = email,
+                nombre = "Juan Pérez",
+                isLogged = true
+            )
         } else null
     }
 
+    // Simula registro exitoso
     suspend fun register(nombre: String, email: String, password: String): SessionModel? {
         delay(1000)
-        return SessionModel("mock_token_123", 2, email, nombre, true)
+        return SessionModel(
+            token = "mock_token_123",
+            userId = 2,
+            email = email,
+            nombre = nombre,
+            isLogged = true
+        )
     }
 }

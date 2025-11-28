@@ -7,11 +7,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavHostController
 import cl.duoc.kivo.viewModel.FavoritoViewModel
 
 @Composable
-fun FavoritosScreen(viewModel: FavoritoViewModel /* ViewModel */) {
-
+fun FavoritosScreen(
+    navController: NavHostController,
+    viewModel: FavoritoViewModel
+) {
     val favoritos by viewModel.favoritos.collectAsState()
 
     LaunchedEffect(Unit) { viewModel.cargarFavoritos() }
@@ -19,7 +22,7 @@ fun FavoritosScreen(viewModel: FavoritoViewModel /* ViewModel */) {
     LazyColumn(modifier = Modifier.fillMaxSize().padding(16.dp)) {
         items(favoritos) { item ->
             Text("Favorito ID: $item")
-            Divider()
+            Divider(modifier = Modifier.padding(vertical = 4.dp))
         }
     }
 }

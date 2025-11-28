@@ -1,4 +1,4 @@
-package cl.duoc.kivo.ui.lecciones
+package cl.duoc.kivo.viewModel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -12,8 +12,9 @@ import kotlinx.coroutines.launch
 data class Leccion(
     val id: Int,
     val titulo: String,
+    val nivel: String,
     val descripcion: String,
-    val imagenUrl: String
+    val imagenRes: Int // Drawable resource
 )
 
 class LeccionViewModel(
@@ -49,8 +50,17 @@ class LeccionViewModel(
             _loading.value = true
             _errorMessage.value = null
             try {
-                val lista = leccionRepository.getLecciones()
-                _lecciones.value = lista
+                val listaRepo = leccionRepository.getLecciones()
+                // Mapear LeccionModel a Leccion
+                _lecciones.value = listaRepo.mapIndexed { index, lm ->
+                    Leccion(
+                        id = index,
+                        titulo = lm.titulo,
+                        nivel = lm.nivel,
+                        descripcion = lm.descripcion,
+                        imagenRes = lm.imagenResId
+                    )
+                }
             } catch (e: Exception) {
                 _errorMessage.value = e.message
             } finally {

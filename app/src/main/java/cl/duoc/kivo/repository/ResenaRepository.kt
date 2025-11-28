@@ -1,24 +1,22 @@
 package cl.duoc.kivo.repository
 
 import cl.duoc.kivo.model.ResenaModel
+import kotlinx.coroutines.delay
 
-object ResenaRepository {
+class ResenaRepository {
 
     private val listaResenas = mutableListOf(
-        ResenaModel("Ana", "Excelente explicación, muy clara y fácil de seguir. " +
-                "Me encantó cómo cada tema se presenta paso a paso, sin abrumar. Realmente sentí que estaba aprendiendo " +
-                "a mi propio ritmo y entendiendo todo desde la base."),
-        ResenaModel("Carlos", "Me ayudó mucho a entender los conceptos básicos del lenguaje de señas. " +
-                "Siempre había querido aprender, pero no encontraba recursos tan accesibles y bien organizados. Esta app " +
-                "definitivamente me está dando una gran primera experiencia."),
-        ResenaModel("María", "Buen ritmo y contenido interesante. Las lecciones son dinámicas y explican " +
-                "justo lo necesario para que puedas avanzar sin sentirte perdido. Además, la interfaz es muy amigable, lo que " +
-                "hace que el aprendizaje sea más motivador.")
+        ResenaModel("Ana", "Excelente explicación, muy clara y fácil de seguir. Me encantó cómo cada tema se presenta paso a paso."),
+        ResenaModel("Carlos", "Me ayudó mucho a entender los conceptos básicos. Definitivamente me está dando una gran primera experiencia."),
+        ResenaModel("María", "Buen ritmo y contenido interesante. Las lecciones son dinámicas y explican justo lo necesario.")
     )
 
+    // Obtener todas las reseñas
     fun getResenas(): List<ResenaModel> = listaResenas
 
-    fun agregarResena(resena: ResenaModel) {
-        listaResenas.add(resena)
+    // Enviar nueva reseña (simulado con delay)
+    suspend fun enviarResena(userId: Int, calificacion: Float, texto: String) {
+        delay(500) // simula tiempo de API
+        listaResenas.add(ResenaModel("Usuario $userId", texto))
     }
 }
