@@ -1,152 +1,49 @@
 package cl.duoc.kivo.ui.theme
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import androidx.navigation.NavHostController
+import cl.duoc.kivo.navigation.Routes
 import cl.duoc.kivo.viewModel.RegisterViewModel
 
 @Composable
-fun RegisterScreen(navController: NavHostController, viewModel: RegisterViewModel) {
+fun RegisterScreen(navController: NavController, viewModel: RegisterViewModel /* inyecta ViewModel */) {
 
-    var abrirModal by remember { mutableStateOf(false) }
+    var nombre by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
 
-    Scaffold { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 360.dp)
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
+    val isRegistered by viewModel.isRegistered.collectAsState()
+    val loading by viewModel.loading.collectAsState()
+    val errorMessage by viewModel.errorMessage.collectAsState()
 
-                Text(
-                    text = "Regístrate en Kivo",
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(bottom = 40.dp)
-                )
-
-                OutlinedTextField(
-                    value = viewModel.nombre.value.valor,
-                    onValueChange = { viewModel.onNombreChange(it) },
-                    label = { Text("Nombre") },
-                    isError = viewModel.nombre.value.error.isNotEmpty(),
-                    supportingText = {
-                        if (viewModel.nombre.value.error.isNotEmpty())
-                            Text(
-                                viewModel.nombre.value.error,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                OutlinedTextField(
-                    value = viewModel.correo.value.valor,
-                    onValueChange = { viewModel.onCorreoChange(it) },
-                    label = { Text("Correo") },
-                    isError = viewModel.correo.value.error.isNotEmpty(),
-                    supportingText = {
-                        if (viewModel.correo.value.error.isNotEmpty())
-                            Text(
-                                viewModel.correo.value.error,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                OutlinedTextField(
-                    value = viewModel.clave.value.valor,
-                    onValueChange = { viewModel.onClaveChange(it) },
-                    label = { Text("Contraseña") },
-                    visualTransformation = PasswordVisualTransformation(),
-                    isError = viewModel.clave.value.error.isNotEmpty(),
-                    supportingText = {
-                        if (viewModel.clave.value.error.isNotEmpty())
-                            Text(
-                                viewModel.clave.value.error,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                OutlinedTextField(
-                    value = viewModel.edad.value.valor,
-                    onValueChange = { viewModel.onEdadChange(it) },
-                    label = { Text("Edad") },
-                    isError = viewModel.edad.value.error.isNotEmpty(),
-                    supportingText = {
-                        if (viewModel.edad.value.error.isNotEmpty())
-                            Text(
-                                viewModel.edad.value.error,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Checkbox(
-                        checked = viewModel.terminos.value,
-                        onCheckedChange = { viewModel.onTerminosChange(it) }
-                    )
-                    Text("Acepta los términos")
-                }
-
-                Spacer(modifier = Modifier.height(25.dp))
-
-                Button(
-                    enabled = viewModel.verificarRegistro(),
-                    onClick = { if (viewModel.registrar()) abrirModal = true },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Registrarse")
-                }
-
-                Text(
-                    text = "Volver al Inicio",
-                    modifier = Modifier
-                        .clickable { navController.navigate("login") }
-                        .padding(8.dp),
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-
-            if (abrirModal) {
-                AlertDialog(
-                    onDismissRequest = { },
-                    title = { Text("Confirmación") },
-                    text = { Text("Registrado correctamente") },
-                    confirmButton = {
-                        Button(onClick = { navController.navigate("login") }) {
-                            Text("OK")
-                        }
-                    }
-                )
+    LaunchedEffect(isRegistered) {
+        if (isRegistered) {
+            navController.navigate(Routes.PERFIL) {
+                popUpTo(Routes.REGISTER) { inclusive = true }
             }
         }
     }
+
+    Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.Center) {
+
+        OutlinedTextField(value = nombre, onValueChange = { nombre = it }, label = { Text("Nombre") })
+        Spacer(modifier = Modifier.height(8.dp))
+        OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("Email") })
+        Spacer(modifier = Modifier.height(8.dp))
+        OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text("Password") })
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Button(onClick = { viewModel.register(nombre, email, password) }, enabled = !loading) {
+            Text(if (loading) "Cargando..." else "Registrarse")
+        }
+
+        errorMessage?.let {
+            Text(it, color = MaterialTheme.colorScheme.error)
+        }
+    }
 }
-
-

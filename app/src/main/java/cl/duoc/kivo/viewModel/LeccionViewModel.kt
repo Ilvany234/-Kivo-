@@ -1,27 +1,61 @@
-package cl.duoc.kivo.viewModel
+package cl.duoc.kivo.ui.lecciones
 
-import androidx.compose.runtime.mutableStateListOf
 import androidx.lifecycle.ViewModel
-import cl.duoc.kivo.model.LeccionModel
+import androidx.lifecycle.viewModelScope
+import cl.duoc.kivo.model.SessionModel
+import cl.duoc.kivo.data.local.DataStoreManager
 import cl.duoc.kivo.repository.LeccionRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
-class LeccionViewModel : ViewModel() {
-    private val repository = LeccionRepository()
+data class Leccion(
+    val id: Int,
+    val titulo: String,
+    val descripcion: String,
+    val imagenUrl: String
+)
 
-    // Lista de lecciones observable
-    private val _lecciones = MutableStateFlow(repository.getLecciones())
-    val lecciones: StateFlow<List<LeccionModel>> get() = _lecciones
+class LeccionViewModel(
+    private val leccionRepository: LeccionRepository,
+    private val dataStoreManager: DataStoreManager
+) : ViewModel() {
 
-    // Estado de expansión de cada lección (true si está expandida)
-    private val _expandedState = mutableStateListOf<Boolean>().apply {
-        repeat(_lecciones.value.size) { add(false) }
+    private val _lecciones = MutableStateFlow<List<Leccion>>(emptyList())
+    val lecciones: StateFlow<List<Leccion>> = _lecciones
+
+    private val _loading = MutableStateFlow(false)
+    val loading: StateFlow<Boolean> = _loading
+
+    private val _errorMessage = MutableStateFlow<String?>(null)
+    val errorMessage: StateFlow<String?> = _errorMessage
+
+    private val _usuario: MutableStateFlow<SessionModel?> = MutableStateFlow(null)
+    val usuario: StateFlow<SessionModel?> = _usuario
+
+    init {
+        // Cargar usuario logueado
+        viewModelScope.launch {
+            dataStoreManager.sessionFlow.collect { session ->
+                if (session.isLogged) {
+                    _usuario.value = session
+                }
+            }
+        }
     }
-    val expandedState: List<Boolean> get() = _expandedState
 
-    // Cambiar estado de expansión
-    fun toggleExpansion(index: Int) {
-        _expandedState[index] = !_expandedState[index]
+    fun cargarLecciones() {
+        viewModelScope.launch {
+            _loading.value = true
+            _errorMessage.value = null
+            try {
+                val lista = leccionRepository.getLecciones()
+                _lecciones.value = lista
+            } catch (e: Exception) {
+                _errorMessage.value = e.message
+            } finally {
+                _loading.value = false
+            }
+        }
     }
 }

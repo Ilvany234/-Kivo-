@@ -1,19 +1,33 @@
 package cl.duoc.kivo.viewModel
 
-import androidx.compose.runtime.mutableStateListOf
 import androidx.lifecycle.ViewModel
-import cl.duoc.kivo.model.FavoritoModel
+import androidx.lifecycle.viewModelScope
+import cl.duoc.kivo.data.local.DataStoreManager
 import cl.duoc.kivo.repository.FavoritoRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
-class FavoritoViewModel : ViewModel() {
-    var favoritos = mutableStateListOf<FavoritoModel>().apply {
-        addAll(FavoritoRepository.getFavoritos())
-    }
+/**
+ * Maneja favoritos del usuario
+ */
+class FavoritoViewModel(
+    private val favoritesRepository: FavoritoRepository,
+    private val dataStoreManager: DataStoreManager
+) : ViewModel() {
 
-    fun agregarFavorito(titulo: String, descripcion: String) {
-        val fav = FavoritoModel(titulo, descripcion)
-        FavoritoRepository.agregarFavorito(fav)
-        favoritos.add(fav)
+    private val _favoritos = MutableStateFlow<List<Int>>(emptyList())
+    val favoritos: StateFlow<List<Int>> = _favoritos
+
+    fun cargarFavoritos() {
+        viewModelScope.launch {
+            val session = dataStoreManager.sessionFlow
+            session.collect { s ->
+                if (s.isLogged) {
+                    val favs = favoritesRepository.getFavoritos(s.userId)
+                    _favoritos.value = favs
+                }
+            }
+        }
     }
 }
-

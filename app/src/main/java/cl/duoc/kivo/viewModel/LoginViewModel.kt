@@ -1,66 +1,56 @@
 package cl.duoc.kivo.viewModel
 
 import androidx.lifecycle.ViewModel
-import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.mutableStateOf
-import cl.duoc.kivo.model.LoginModel
-import cl.duoc.kivo.model.RegisterModel
-import cl.duoc.kivo.repository.RegisterRepository
+import androidx.lifecycle.viewModelScope
+import cl.duoc.kivo.data.local.DataStoreManager
+import cl.duoc.kivo.repository.AuthRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
-class LoginViewModel : ViewModel() {
+/**
+ * Maneja la lógica de login.
+ * - Llama a AuthRepository para autenticar
+ * - Guarda sesión en DataStore si login exitoso
+ * - Controla estado de loading y errores
+ */
+class LoginViewModel(
+    private val authRepository: AuthRepository,
+    private val dataStoreManager: DataStoreManager
+) : ViewModel() {
 
-    // Datos escritos en el formulario de login
-    var login: MutableState<LoginModel> = mutableStateOf(LoginModel())
-        private set
+    private val _loading = MutableStateFlow(false)
+    val loading: StateFlow<Boolean> = _loading
 
-    // Usuario que inició sesión
-    var usuarioActual: MutableState<RegisterModel?> = mutableStateOf(null)
-        private set
+    private val _errorMessage = MutableStateFlow<String?>(null)
+    val errorMessage: StateFlow<String?> = _errorMessage
 
+    private val _isLogged = MutableStateFlow(false)
+    val isLogged: StateFlow<Boolean> = _isLogged
 
-    // -------------------------------
-    // ✅ Actualizar email
-    // -------------------------------
-    fun onEmailChange(newEmail: String) {
-        login.value = login.value.copy(email = newEmail)
-    }
-
-    // ✅ Actualizar clave
-    fun onClaveChange(newClave: String) {
-        login.value = login.value.copy(clave = newClave)
-    }
-
-
-    // -------------------------------
-    // ✅ Validar credenciales
-    // -------------------------------
-    fun validarLogin(): Boolean {
-        val email = login.value.email.trim()
-        val clave = login.value.clave.trim()
-
-        val esValido = RegisterRepository.validarLogin(email, clave)
-
-        if (esValido) {
-            usuarioActual.value = RegisterRepository.getUsuarioPorCorreo(email)
-        } else {
-            usuarioActual.value = null
+    fun login(email: String, password: String) {
+        _loading.value = true
+        viewModelScope.launch {
+            try {
+                val result = authRepository.login(email, password)
+                if (result != null) {
+                    // Guardar sesión en DataStore
+                    dataStoreManager.guardarSesion(
+                        token = result.token,
+                        userId = result.userId,
+                        email = result.email,
+                        nombre = result.nombre
+                    )
+                    _isLogged.value = true
+                } else {
+                    _errorMessage.value = "Usuario o contraseña incorrectos"
+                }
+            } catch (e: Exception) {
+                _errorMessage.value = e.message
+            } finally {
+                _loading.value = false
+            }
         }
-
-        return esValido
-    }
-
-
-    // -------------------------------
-    // ✅ Obtener usuario logueado ACTUAL
-    // Esto lo usa Perfil, Favoritos, Reseñas, etc.
-    // -------------------------------
-    fun getUsuarioActual(): RegisterModel? {
-        return usuarioActual.value
-    }
-
-    // ✅ Opción extra: obtener por correo
-    fun getUsuarioPorCorreo(): RegisterModel? {
-        val email = login.value.email.trim()
-        return RegisterRepository.getUsuarioPorCorreo(email)
     }
 }
+

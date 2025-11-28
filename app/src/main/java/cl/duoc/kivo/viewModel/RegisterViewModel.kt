@@ -1,97 +1,53 @@
 package cl.duoc.kivo.viewModel
 
-import androidx.compose.runtime.*
 import androidx.lifecycle.ViewModel
-import cl.duoc.kivo.model.RegisterModel
-import cl.duoc.kivo.repository.RegisterRepository
+import androidx.lifecycle.viewModelScope
+import cl.duoc.kivo.data.local.DataStoreManager
+import cl.duoc.kivo.repository.AuthRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
-class RegisterViewModel : ViewModel() {
+/**
+ * Maneja registro de usuario.
+ * - Llama a AuthRepository para registrar
+ * - Guarda sesión automáticamente
+ */
+class RegisterViewModel(
+    private val authRepository: AuthRepository,
+    private val dataStoreManager: DataStoreManager
+) : ViewModel() {
 
-    data class CampoEstado(
-        val valor: String = "",
-        val tocado: Boolean = false,
-        val error: String = ""
-    )
+    private val _loading = MutableStateFlow(false)
+    val loading: StateFlow<Boolean> = _loading
 
-    var nombre = mutableStateOf(CampoEstado())
-    var correo = mutableStateOf(CampoEstado())
-    var clave = mutableStateOf(CampoEstado())
-    var edad = mutableStateOf(CampoEstado())
-    var terminos = mutableStateOf(false)
+    private val _errorMessage = MutableStateFlow<String?>(null)
+    val errorMessage: StateFlow<String?> = _errorMessage
 
-    fun onNombreChange(valor: String) {
-        nombre.value = nombre.value.copy(valor = valor, tocado = true)
-        validarNombre()
-    }
+    private val _isRegistered = MutableStateFlow(false)
+    val isRegistered: StateFlow<Boolean> = _isRegistered
 
-    fun onCorreoChange(valor: String) {
-        correo.value = correo.value.copy(valor = valor, tocado = true)
-        validarCorreo()
-    }
-
-    fun onClaveChange(valor: String) {
-        clave.value = clave.value.copy(valor = valor, tocado = true)
-        validarClave()
-    }
-
-    fun onEdadChange(valor: String) {
-        edad.value = edad.value.copy(valor = valor, tocado = true)
-        validarEdad()
-    }
-
-    fun onTerminosChange(valor: Boolean) {
-        terminos.value = valor
-    }
-
-    // ---- VALIDACIONES ----
-    private fun validarNombre() {
-        val errorMsg = if (nombre.value.valor.length < 3) "Debe tener al menos 3 caracteres" else ""
-        nombre.value = nombre.value.copy(error = if(nombre.value.tocado) errorMsg else "")
-    }
-
-    private fun validarCorreo() {
-        val errorMsg = if (!correo.value.valor.contains("@")) "Correo inválido" else ""
-        correo.value = correo.value.copy(error = if(correo.value.tocado) errorMsg else "")
-    }
-
-    private fun validarClave() {
-        val errorMsg = if (clave.value.valor.length < 6) "Clave debe tener al menos 6 caracteres" else ""
-        clave.value = clave.value.copy(error = if(clave.value.tocado) errorMsg else "")
-    }
-
-    private fun validarEdad() {
-        val edadNum = edad.value.valor.toIntOrNull()
-        val errorMsg = if (edadNum == null || edadNum < 10 || edadNum > 99) "Edad inválida" else ""
-        edad.value = edad.value.copy(error = if(edad.value.tocado) errorMsg else "")
-    }
-
-    fun verificarRegistro(): Boolean {
-        validarNombre()
-        validarCorreo()
-        validarClave()
-        validarEdad()
-        return nombre.value.error.isEmpty() &&
-                correo.value.error.isEmpty() &&
-                clave.value.error.isEmpty() &&
-                edad.value.error.isEmpty() &&
-                terminos.value
-    }
-
-    fun registrar(): Boolean {
-        if (!verificarRegistro()) return false
-
-        // Evita duplicado
-        if (RegisterRepository.existeUsuario(correo.value.valor)) return false
-
-        val nuevoUsuario = RegisterModel(
-            nombre = nombre.value.valor,
-            correo = correo.value.valor,
-            clave = clave.value.valor,
-            edad = edad.value.valor,
-            terminos = terminos.value
-        )
-
-        RegisterRepository.registrarUsuario(nuevoUsuario)
-        return true
+    fun register(nombre: String, email: String, password: String) {
+        _loading.value = true
+        viewModelScope.launch {
+            try {
+                val result = authRepository.register(nombre, email, password)
+                if (result != null) {
+                    dataStoreManager.guardarSesion(
+                        token = result.token,
+                        userId = result.userId,
+                        email = result.email,
+                        nombre = result.nombre
+                    )
+                    _isRegistered.value = true
+                } else {
+                    _errorMessage.value = "No se pudo registrar"
+                }
+            } catch (e: Exception) {
+                _errorMessage.value = e.message
+            } finally {
+                _loading.value = false
+            }
+        }
     }
 }

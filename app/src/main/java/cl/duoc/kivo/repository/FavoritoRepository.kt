@@ -1,17 +1,24 @@
 package cl.duoc.kivo.repository
 
-import cl.duoc.kivo.model.FavoritoModel
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
+import retrofit2.http.GET
+import retrofit2.http.Path
 
-object FavoritoRepository {
-    private val listaFavoritos = mutableListOf(
-        FavoritoModel("Hola", "Seña para saludar"),
-        FavoritoModel("Gracias", "Seña para agradecer"),
-        FavoritoModel("Adiós", "Seña para despedirse")
-    )
+interface FavoritesApi {
+    @GET("users/{id}/favorites")
+    suspend fun getFavoritos(@Path("id") userId: Int): List<Int>
+}
 
-    fun getFavoritos(): List<FavoritoModel> = listaFavoritos
+class FavoritoRepository {
 
-    fun agregarFavorito(fav: FavoritoModel) {
-        listaFavoritos.add(fav)
+    private val api: FavoritesApi = Retrofit.Builder()
+        .baseUrl("https://tuapi.com/")
+        .addConverterFactory(GsonConverterFactory.create())
+        .build()
+        .create(FavoritesApi::class.java)
+
+    suspend fun getFavoritos(userId: Int): List<Int> {
+        return api.getFavoritos(userId)
     }
 }

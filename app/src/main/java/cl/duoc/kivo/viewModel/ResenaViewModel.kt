@@ -1,25 +1,46 @@
 package cl.duoc.kivo.viewModel
 
-import androidx.compose.runtime.mutableStateListOf
 import androidx.lifecycle.ViewModel
-import cl.duoc.kivo.model.ResenaModel
-import cl.duoc.kivo.repository.ResenaRepository
+import androidx.lifecycle.viewModelScope
+import cl.duoc.kivo.data.local.DataStoreManager
+import cl.duoc.kivo.repository.ReviewRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
-class ResenaViewModel : ViewModel() {
+/**
+ * Envía reseñas y obtiene userId desde DataStore
+ */
+class ResenaViewModel(
+    private val reviewRepository: ReviewRepository,
+    private val dataStoreManager: DataStoreManager
+) : ViewModel() {
 
-    var resenas = mutableStateListOf<ResenaModel>()
-        private set
+    private val _loading = MutableStateFlow(false)
+    val loading: StateFlow<Boolean> = _loading
 
-    // llamada simple con usuario + comentario
-    fun agregarResena(usuario: String, comentario: String) {
-        if (comentario.isNotBlank()) {
-            resenas.add(ResenaModel(usuario = usuario, comentario = comentario))
+    private val _errorMessage = MutableStateFlow<String?>(null)
+    val errorMessage: StateFlow<String?> = _errorMessage
+
+    fun enviarResena(calificacion: Float, texto: String) {
+        viewModelScope.launch {
+            _loading.value = true
+            try {
+                val session = dataStoreManager.sessionFlow
+                session.collect { s ->
+                    if (s.isLogged) {
+                        reviewRepository.enviarResena(
+                            userId = s.userId,
+                            calificacion = calificacion,
+                            texto = texto
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                _errorMessage.value = e.message
+            } finally {
+                _loading.value = false
+            }
         }
     }
-    fun cargarResenasIniciales() {
-        if (resenas.isEmpty()) {
-            resenas.addAll(ResenaRepository.getResenas())
-        }
-    }
-
 }
